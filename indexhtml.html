@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>سباق النخبة | الواجهة الرئيسية والإعدادات</title>
+  <style>
+    :root {
+      --green: #006233;
+      --green-light: #16a34a;
+      --red: #d21034;
+      --white: #ffffff;
+      --bg: #070d0a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      background: var(--bg);
+      color: var(--white);
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 12px;
+      gap: 9px;
+    }
+
+    .hud {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-weight: 700;
+      font-size: 0.82rem;
+    }
+
+    .hud span b { color: #5ce69c; }
+    .hud span.stage-tag b { color: #ffd54f; }
+    .hud span.hp-tag b { color: #4ade80; }
+
+    .badge {
+      display: none;
+      padding: 2px 6px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      white-space: nowrap;
+    }
+    .shield-badge {
+      background: rgba(56, 189, 248, 0.2);
+      border: 1px solid #38bdf8;
+      color: #7dd3fc;
+    }
+    .boost-badge {
+      background: rgba(251, 146, 60, 0.22);
+      border: 1px solid #fb923c;
+      color: #fdba74;
+    }
+    .badge.active { display: inline-block; }
+
+    .sound-btn {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--white);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .hp-bar-wrap {
+      width: 100%;
+      max-width: 440px;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .hp-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #16a34a 0%, #4ade80 100%);
+      transition: width 0.15s ease;
+    }
+
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+    }
+
+    canvas {
+      width: 100%;
+      height: 510px;
+      background: #0d1a14;
+      border: 2px solid var(--green);
+      border-radius: 16px;
+      display: block;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+    }
+
+    /* === الواجهة الرئيسية === */
+    .main-menu {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top, rgba(0, 98, 51, 0.35), rgba(7, 13, 10, 0.94));
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px;
+      z-index: 10;
+    }
+
+    .main-menu.hidden { display: none; }
+
+    .menu-top {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .settings-trigger {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease;
+    }
+
+    .settings-trigger:hover { background: rgba(255, 255, 255, 0.2); }
+
+    .menu-diff-pill {
+      background: rgba(255, 213, 79, 0.15);
+      border: 1px solid #ffd54f;
+      color: #ffd54f;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .menu-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 16px;
+      width: 100%;
+    }
+
+    .game-title {
+      font-size: 2rem;
+      font-weight: 900;
+      color: #5ce69c;
+      text-shadow: 0 4px 18px rgba(92, 230, 156, 0.35);
+    }
+
+    .game-subtitle {
+      font-size: 0.9rem;
+      color: #cbd5e1;
+      max-width: 280px;
+      line-height: 1.5;
+    }
+
+    .start-btn {
+      width: 72%;
+      max-width: 230px;
+      background: linear-gradient(180deg, #16a34a 0%, #006233 100%);
+      color: #ffffff;
+      border: 2px solid #5ce69c;
+      border-radius: 16px;
+      padding: 16px 24px;
+      font-size: 1.4rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(22, 163, 74, 0.45);
+      transition: transform 0.12s ease, box-shadow 0.15s ease;
+    }
+
+    .start-btn:hover { box-shadow: 0 12px 30px rgba(92, 230, 156, 0.5); }
+    .start-btn:active { transform: scale(0.96); }
+
+    .menu-footer {
+      font-size: 0.8rem;
+      color: #94a3b8;
+    }
+
+    /* === لوحة الإعدادات === */
+    .settings-modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 13, 10, 0.95);
+      border-radius: 16px;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      padding: 20px;
+      gap: 16px;
+      z-index: 20;
+    }
+
+    .settings-modal.active { display: flex; }
+
+    .settings-modal h3 {
+      text-align: center;
+      font-size: 1.35rem;
+      color: #ffd54f;
+    }
+
+    .setting-group {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .setting-label {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #e2e8f0;
+    }
+
+    .diff-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .diff-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+      padding: 10px 4px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .diff-btn small { font-size: 0.7rem; font-weight: 600; color: #cbd5e1; }
+    .diff-btn.selected.easy { border-color: #4ade80; background: rgba(74, 222, 128, 0.22); }
+    .diff-btn.selected.normal { border-color: #ffd54f; background: rgba(255, 213, 79, 0.22); }
+    .diff-btn.selected.hard { border-color: #ef4444; background: rgba(239, 68, 68, 0.26); }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .toggle-btn {
+      background: var(--green);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .toggle-btn.off { background: #475569; }
+
+    .close-settings-btn {
+      background: var(--red);
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* === أزرار التحكم أسفل اللعبة === */
+    .controls {
+      width: 100%;
+      max-width: 440px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    button.ctrl {
+      background: var(--green);
+      color: var(--white);
+      border: none;
+      border-radius: 12px;
+      padding: 13px;
+      font-size: 1.08rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+
+    .bottom-actions {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    button.restart {
+      background: var(--red);
+      padding: 10px;
+      font-size: 0.92rem;
+    }
+
+    button.menu-return {
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 10px;
+      font-size: 0.92rem;
+    }
+
+    button.ctrl:active { transform: scale(0.96); }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <span class="hp-tag">HP: <b id="hpText">200</b>/200</span>
+    <span>النقاط: <b id="score">0</b></span>
+    <span class="stage-tag">المرحلة: <b id="stage">1</b>/10</span>
+    <span>الأفضل: <b id="best">0</b></span>
+    <span class="badge shield-badge" id="shieldBadge">🛡️</span>
+    <span class="badge boost-badge" id="boostBadge">⚡x2</span>
+    <button class="sound-btn" id="soundBtn">🔊</button>
+  </div>
+
+  <div class="hp-bar-wrap">
+    <div class="hp-bar-fill" id="hpBar"></div>
+  </div>
+
+  <div class="stage-wrap">
+    <canvas id="game" width="440" height="510"></canvas>
+
+    <!-- الواجهة الرئيسية -->
+    <div class="main-menu" id="mainMenu">
+      <div class="menu-top">
+        <button class="settings-trigger" id="openSettingsBtn">⚙️ الإعدادات</button>
+        <span class="menu-diff-pill" id="menuDiffPill">الصعوبة: متوسط</span>
+      </div>
+
+      <div class="menu-center">
+        <div class="game-title">سباق النخبة الفضائي</div>
+        <div class="game-subtitle">10 مراحل متدرجة، تشكيلات سفن معادية، ليزر تلقائي، وزعيم ضخم في النهاية.</div>
+        <button class="start-btn" id="startBtn">▶ بدء</button>
+      </div>
+
+      <div class="menu-footer">التحكم: الأسهم أو أزرار اللمس بالأسفل</div>
+    </div>
+
+    <!-- نافذة الإعدادات -->
+    <div class="settings-modal" id="settingsModal">
+      <h3>⚙️ الإعدادات</h3>
+
+      <div class="setting-group">
+        <div class="setting-label">مستوى الصعوبة</div>
+        <div class="diff-grid">
+          <button class="diff-btn easy" data-diff="easy">
+            <span>سهل</span>
+            <small>HP 240</small>
+          </button>
+          <button class="diff-btn normal selected" data-diff="normal">
+            <span>متوسط</span>
+            <small>HP 200</small>
+          </button>
+          <button class="diff-btn hard" data-diff="hard">
+            <span>صعب</span>
+            <small>HP 160</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <div class="toggle-row">
+          <span class="setting-label">المؤثرات الصوتية</span>
+          <button class="toggle-btn" id="settingsSoundToggle">مفعّل 🔊</button>
+        </div>
+      </div>
+
+      <button class="close-settings-btn" id="closeSettingsBtn">حفظ والعودة</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="ctrl" id="leftBtn">◀ يسار</button>
+    <button class="ctrl" id="rightBtn">يمين ▶</button>
+    <div class="bottom-actions">
+      <button class="ctrl restart" id="restartBtn">إعادة الجولة</button>
+      <button class="ctrl menu-return" id="menuBtn">🏠 القائمة الرئيسية</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const hpText = document.getElementById("hpText");
+    const hpBar = document.getElementById("hpBar");
+    const scoreEl = document.getElementById("score");
+    const stageEl = document.getElementById("stage");
+    const bestEl = document.getElementById("best");
+    const shieldBadge = document.getElementById("shieldBadge");
+    const boostBadge = document.getElementById("boostBadge");
+    const soundBtn = document.getElementById("soundBtn");
+    const mainMenu = document.getElementById("mainMenu");
+    const settingsModal = document.getElementById("settingsModal");
+    const menuDiffPill = document.getElementById("menuDiffPill");
+    const settingsSoundToggle = document.getElementById("settingsSoundToggle");
+
+    const BEST_KEY = "dzair_space_best";
+    let best = Number(localStorage.getItem(BEST_KEY) || 0);
+    bestEl.textContent = best;
+
+    const DIFFICULTIES = {
+      easy:   { label: "سهل",   maxHp: 240, speedMult: 0.82, fireMult: 1.25, bossHp: 160, enemyDamage: 12, scoreMult: 0.8 },
+      normal: { label: "متوسط", maxHp: 200, speedMult: 1.00, fireMult: 1.00, bossHp: 210, enemyDamage: 18, scoreMult: 1.0 },
+      hard:   { label: "صعب",   maxHp: 160, speedMult: 1.24, fireMult: 0.76, bossHp: 280, enemyDamage: 26, scoreMult: 1.35 }
+    };
+    let selectedDiffKey = "normal";
+    let currentDiff = DIFFICULTIES.normal;
+    let maxHp = currentDiff.maxHp;
+    let started = false;
+
+    const STAGES = [
+      { name: "بداية المجرة", top: "#10281c", bottom: "#07100b", rows: 1, cols: 5, speedX: 62, enemyHp: 1, color: "#d21034", fireRate: 2.3 },
+      { name: "حزام النيازك", top: "#162436", bottom: "#090f17", rows: 1, cols: 6, speedX: 76, enemyHp: 1, color: "#e63946", fireRate: 1.9 },
+      { name: "ممر الغسق", top: "#281c36", bottom: "#0e0a14", rows: 2, cols: 5, speedX: 88, enemyHp: 1, color: "#c9184a", fireRate: 1.65 },
+      { name: "السديم الأحمر", top: "#38141c", bottom: "#120609", rows: 2, cols: 6, speedX: 98, enemyHp: 2, color: "#ff4d6d", fireRate: 1.45 },
+      { name: "الفضاء المظلم", top: "#1a1a2e", bottom: "#080812", rows: 2, cols: 6, speedX: 112, enemyHp: 2, color: "#f72585", fireRate: 1.3 },
+      { name: "العاصفة الذهبية", top: "#332810", bottom: "#100c04", rows: 3, cols: 6, speedX: 122, enemyHp: 2, color: "#f77f00", fireRate: 1.18 },
+      { name: "مدار الجليد", top: "#102a38", bottom: "#061117", rows: 3, cols: 6, speedX: 134, enemyHp: 3, color: "#ef233c", fireRate: 1.06 },
+      { name: "جبهة النخبة", top: "#2f1526", bottom: "#10060c", rows: 3, cols: 7, speedX: 146, enemyHp: 3, color: "#ff5400", fireRate: 0.96 },
+      { name: "الحصار الأخير", top: "#3b0f12", bottom: "#140405", rows: 4, cols: 7, speedX: 158, enemyHp: 3, color: "#d90429", fireRate: 0.85 },
+      { name: "سفينة القيادة الضخمة", top: "#24070c", bottom: "#090103", rows: 0, cols: 0, speedX: 0, enemyHp: 0, color: "#ff0033", fireRate: 0 }
+    ];
+
+    let soundOn = true;
+    let audioCtx = null;
+
+    function syncSoundUi() {
+      soundBtn.textContent = soundOn ? "🔊" : "🔇";
+      settingsSoundToggle.textContent = soundOn ? "مفعّل 🔊" : "مكتوم 🔇";
+      settingsSoundToggle.classList.toggle("off", !soundOn);
+    }
+
+    function unlockAudio() {
+      if (!audioCtx) {
+        const AudioClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioClass) audioCtx = new AudioClass();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    }
+
+    function playTone(freq, endFreq, duration, type = "sine", vol = 0.08) {
+      if (!soundOn || !audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + duration);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function playStageUp() {
+      playTone(440, 660, 0.12, "triangle", 0.12);
+      setTimeout(() => playTone(660, 880, 0.18, "triangle", 0.12), 110);
+    }
+
+    function playHeal() {
+      playTone(500, 820, 0.14, "sine", 0.12);
+      setTimeout(() => playTone(760, 1080, 0.14, "sine", 0.1), 80);
+    }
+
+    function playBoost() { playTone(700, 1400, 0.16, "sawtooth", 0.07); }
+    function playLaser() { playTone(950, 320, 0.06, "square", 0.025); }
+    function playExplosion(vol = 0.09, dur = 0.16) { playTone(200, 55, dur, "sawtooth", vol); }
+
+    function playVictory() {
+      playTone(523, 659, 0.15, "triangle", 0.14);
+      setTimeout(() => playTone(659, 784, 0.15, "triangle", 0.14), 140);
+      setTimeout(() => playTone(784, 1046, 0.35, "triangle", 0.16), 280);
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      syncSoundUi();
+      unlockAudio();
+    }
+
+    soundBtn.addEventListener("click", toggleSound);
+    settingsSoundToggle.addEventListener("click", toggleSound);
+
+    const player = { w: 46, h: 50, x: canvas.width / 2 - 23, y: canvas.height - 76, speed: 365, tilt: 0 };
+    let hp = maxHp;
+    let enemies = [];
+    let formationDir = 1;
+    let formationDropTimer = 0;
+    let enemyShootTimer = 1.4;
+    let coinTimer = 0;
+    let enemyBullets = [];
+    let lasers = [];
+    let pickups = [];
+    let boss = null;
+    let bossDyingTimer = 0;
+    let bossBlastTimer = 0;
+    let shockwaves = [];
+    let flashAlpha = 0;
+    let hasShield = false;
+    let laserBoostTimer = 0;
+    let particles = [];
+    let trail = [];
+    let floatingTexts = [];
+    let stars = Array.from({ length: 34 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      s: 1 + Math.random() * 2,
+      v: 35 + Math.random() * 75
+    }));
+
+    let keys = { left: false, right: false };
+    let score = 0;
+    let stageIndex = 0;
+    let stageBannerTimer = 2.1;
+    let fireCooldown = 0;
+    let shakeTime = 0;
+    let gameOver = false;
+    let victory = false;
+    let pulseTime = 0;
+    let lastTime = performance.now();
+
+    function updateHpUi() {
+      hp = Math.max(0, Math.min(maxHp, hp));
+      hpText.textContent = String(Math.round(hp));
+      hpBar.style.width = `${(hp / maxHp) * 100}%`;
+    }
+
+    function setShield(state) {
+      hasShield = state;
+      shieldBadge.classList.toggle("active", state);
+    }
+
+    function spawnFormation(idx) {
+      const st = STAGES[idx];
+      enemies = [];
+      formationDir = 1;
+      formationDropTimer = 0;
+
+      if (idx === 9) {
+        const bHp = currentDiff.bossHp;
+        boss = {
+          w: 176,
+          h: 94,
+          x: canvas.width / 2 - 88,
+          y: -110,
+          targetY: 54,
+          vx: 120 * currentDiff.speedMult,
+          hp: bHp,
+          maxHp: bHp,
+          shootTimer: 1.1 * currentDiff.fireMult,
+          hitFlash: 0
+        };
+        addFloatingText("تحذير! زعيم المرحلة 10", canvas.width / 2, canvas.height * 0.42, "#ff4d6d");
+        return;
+      }
+
+      const marginX = 22;
+      const usableW = canvas.width - marginX * 2;
+      const cellW = usableW / st.cols;
+      const shipW = Math.min(42, cellW * 0.76);
+      const shipH = 32;
+
+      for (let r = 0; r < st.rows; r++) {
+        for (let c = 0; c < st.cols; c++) {
+          enemies.push({
+            x: marginX + c * cellW + (cellW - shipW) / 2,
+            y: 56 + r * 48,
+            w: shipW,
+            h: shipH,
+            hp: st.enemyHp,
+            maxHp: st.enemyHp,
+            color: st.color
+          });
+        }
+      }
+    }
+
+    function startGame() {
+      currentDiff = DIFFICULTIES[selectedDiffKey] || DIFFICULTIES.normal;
+      maxHp = currentDiff.maxHp;
+      hp = maxHp;
+      updateHpUi();
+
+      enemies = [];
+      enemyBullets = [];
+      lasers = [];
+      pickups = [];
+      shockwaves = [];
+      boss = null;
+      bossDyingTimer = 0;
+      bossBlastTimer = 0;
+      flashAlpha = 0;
+      particles = [];
+      trail = [];
+      floatingTexts = [];
+      score = 0;
+      stageIndex = 0;
+      stageBannerTimer = 2.1;
+      fireCooldown = 0;
+      coinTimer = 0;
+      shakeTime = 0;
+      laserBoostTimer = 0;
+      gameOver = false;
+      victory = false;
+      started = true;
+      player.tilt = 0;
+      setShield(false);
+      boostBadge.classList.remove("active");
+      player.x = canvas.width / 2 - player.w / 2;
+      scoreEl.textContent = "0";
+      stageEl.textContent = "1";
+      mainMenu.classList.add("hidden");
+      settingsModal.classList.remove("active");
+      spawnFormation(0);
+      unlockAudio();
+    }
+
+    function showMainMenu() {
+      started = false;
+      gameOver = false;
+      victory = false;
+      settingsModal.classList.remove("active");
+      mainMenu.classList.remove("hidden");
+    }
+
+    document.getElementById("startBtn").addEventListener("click", startGame);
+    document.getElementById("openSettingsBtn").addEventListener("click", () => {
+      settingsModal.classList.add("active");
+    });
+    document.getElementById("closeSettingsBtn").addEventListener("click", () => {
+      sett

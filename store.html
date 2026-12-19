@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>متجر النخبة | Boutique Élite</title>
+  <style>
+    :root {
+      --green: #006233;
+      --red: #d21034;
+      --bg: #070d0a;
+      --card: #101c16;
+      --text: #ffffff;
+      --muted: #b7d4c4;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(7, 13, 10, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand { font-size: 1.2rem; font-weight: 900; color: #5ce69c; }
+
+    .nav-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-weight: 800;
+      cursor: pointer;
+      text-decoration: none;
+      color: #fff;
+      font-size: 0.9rem;
+    }
+
+    .btn-game { background: var(--red); }
+    .btn-lang { background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.22); }
+    .btn-cart { background: var(--green); }
+
+    .container { max-width: 980px; margin: 0 auto; padding: 20px 16px 40px; }
+
+    .arcade-banner {
+      margin-bottom: 24px;
+      padding: 20px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #006233, #0b1f15);
+      border: 2px solid var(--red);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .arcade-banner h2 { font-size: 1.25rem; margin-bottom: 4px; }
+    .arcade-banner p { color: #d1fae5; font-size: 0.92rem; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+
+    .product {
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .product h3 { font-size: 1.05rem; }
+    .product p { color: var(--muted); font-size: 0.88rem; }
+    .price { font-weight: 900; color: #ffd54f; font-size: 1rem; }
+
+    .cart-panel {
+      margin-top: 24px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .cart-list { list-style: none; margin: 10px 0; display: grid; gap: 6px; }
+    .cart-list li { display: flex; justify-content: space-between; font-size: 0.92rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand" id="brandTitle">متجر النخبة</div>
+    <div class="nav-actions">
+      <button class="btn btn-lang" id="langBtn">FR / AR</button>
+      <a class="btn btn-game" href="game.html" id="playLink">🚀 لعبة سباق النخبة</a>
+      <button class="btn btn-cart" id="clearCartBtn">🛒 <span id="cartCount">0</span></button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="arcade-banner">
+      <div>
+        <h2 id="bannerTitle">استمتع بلعبة سباق النخبة الفضائي</h2>
+        <p id="bannerDesc">10 مراحل، إيقاف مؤقت (P)، سجل أرقام لكل صعوبة، وعداد ليزر مضاعف.</p>
+      </div>
+      <a class="btn btn-game" href="game.html" id="bannerBtn">افتح اللعبة الآن</a>
+    </section>
+
+    <section class="grid" id="productsGrid"></section>
+
+    <section class="cart-panel">
+      <h3 id="cartTitle">سلة المشتريات</h3>
+      <ul class="cart-list" id="cartList"></ul>
+      <div><strong id="totalLabel">الإجمالي:</strong> <span id="cartTotal">0</span> DA</div>
+    </section>
+  </main>
+
+  <script>
+    const I18N = {
+      ar: {
+        dir: "rtl",
+        brand: "متجر النخبة",
+        play: "🚀 لعبة سباق النخبة",
+        bannerTitle: "استمتع بلعبة سباق النخبة الفضائي",
+        bannerDesc: "10 مراحل، إيقاف مؤقت (P)، سجل أرقام لكل صعوبة، وعداد ليزر مضاعف.",
+        bannerBtn: "افتح اللعبة الآن",
+        add: "أضف إلى السلة",
+        cartTitle: "سلة المشتريات",
+        total: "الإجمالي:",
+        currency: "د.ج",
+        products: [
+          { id: 1, name: "حقيبة مدرسية مقاومة للماء", desc: "مناسبة للكتب والأجهزة المحمولة.", price: 3800 },
+          { id: 2, name: "لوحة مفاتيح ميكانيكية مدمجة", desc: "استجابة سريعة للبرمجة والألعاب.", price: 6200 },
+          { id: 3, name: "سماعة رأس خفيفة", desc: "راحة طويلة أثناء الدراسة واللعب.", price: 2900 }
+        ]
+      },
+      fr: {
+        dir: "ltr",
+        brand: "Boutique Élite",
+        play: "🚀 Jeu Course Élite",
+        bannerTitle: "Essayez le jeu Course Spatiale Élite",
+        bannerDesc: "10 niveaux, pause (P), records par difficulté et minuteur laser x2.",
+        bannerBtn: "Lancer le jeu",
+        add: "Ajouter au panier",
+        cartTitle: "Panier",
+        total: "Total :",
+        currency: "DA",
+        products: [
+          { id: 1, name: "Sac scolaire imperméable", desc: "Idéal pour livres et ordinateur.", price: 3800 },
+          { id: 2, name: "Clavier mécanique compact", desc: "Réponse rapide pour code et jeux.", price: 6200 },
+          { id: 3, name: "Casque léger", desc: "Confort durable pour cours et jeu.", price: 2900 }
+        ]
+      }
+    };
+
+    let lang = "ar";
+    const cart = [];
+
+    function render() {
+      const t = I18N[lang];
+      document.documentElement.lang = lang;
+      document.documentElement.dir = t.dir;
+      document.getElementById("brandTitle").textContent = t.brand;
+      document.getElementById("playLink").textContent = t.play;
+      document.getElementById("bannerTitle").textContent = t.bannerTitle;
+      document.getElementById("bannerDesc").textContent = t.bannerDesc;
+      document.getElementById("bannerBtn").textContent = t.bannerBtn;
+      document.getElementById("cartTitle").textContent = t.cartTitle;
+      document.getElementById("totalLabel").textContent = t.total;
+
+      const grid = document.getElementById("productsGrid");
+      grid.innerHTML = t.products.map((p) => `
+        <article class="product">
+          <div>
+            <h3>${p.name}</h3>
+            <p>${p.desc}</p>
+          </div>
+          <div>
+            <div class="price">${p.price} ${t.currency}</div>
+            <button class="btn btn-cart" style="width:100%;margin-top:8px" onclick="addToCart(${p.id})">${t.add}</button>
+          </div>
+        </article>
+      `).join("");
+
+      renderCart();
+    }
+
+    function addToCart(id) {
+      const p = I18N[lang].products.find((item) => item.id === id);
+      if (p) {
+        cart.push(p);
+        renderCart();
+      }
+    }
+
+    function renderCart() {
+      const t = I18N[lang];
+      document.getElementById("cartCount").textContent = String(cart.length);
+      document.getElementById("cartList").innerHTML = cart.map((item) => `<li><span>${item.name}</span><span>${item.price} ${t.currency}</span></li>`).join("");
+      const sum = cart.reduce((acc, item) => acc + item.price, 0);
+      document.getElementById("cartTotal").textContent = `${sum} ${t.currency}`;
+    }
+
+    document.getElementById("langBtn").addEventListener("click", () => {
+      lang = lang === "ar" ? "fr" : "ar";
+      render();
+    });
+
+    document.getElementById("clearCartBtn").addEventListener("click", () => {
+      cart.length = 0;
+      renderCart();
+    });
+
+    render();
+  </script>
+</body>
+</html>

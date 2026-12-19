@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>البقاء الأخير (زومبي) | ألعاب</title>
+  <style>
+    :root {
+      --bg: #070908;
+      --green: #16a34a;
+      --red: #dc2626;
+      --gold: #fbbf24;
+      --text: #f8fafc;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      gap: 8px;
+      touch-action: none;
+      overflow: hidden;
+    }
+
+    .hud {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      flex-wrap: wrap;
+    }
+
+    .hud b { color: #4ade80; }
+    .hud .wave b { color: #fbbf24; }
+    .hud .hp b { color: #fb7185; }
+
+    .wrap {
+      position: relative;
+      width: 100%;
+      max-width: 560px;
+      aspect-ratio: 7 / 5;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #121714;
+      border: 2px solid #22c55e;
+      border-radius: 16px;
+      cursor: crosshair;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      border-radius: 16px;
+      background: rgba(7, 9, 8, 0.9);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .overlay.hidden { display: none; }
+    .overlay h1 { font-size: 1.9rem; color: #4ade80; }
+    .overlay p { color: #cbd5e1; font-size: 0.9rem; max-width: 340px; line-height: 1.5; }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #22c55e, #006233);
+      color: #fff;
+      border: 2px solid #86efac;
+      border-radius: 14px;
+      padding: 12px 34px;
+      font-size: 1.1rem;
+      font-weight: 900;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .home-btn {
+      background: #1e293b;
+      border-color: #64748b;
+    }
+
+    .hint { font-size: 0.78rem; color: #94a3b8; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <span>النقاط: <b id="score">0</b></span>
+    <span class="wave">الموجة: <b id="wave">1</b></span>
+    <span class="hp">HP: <b id="hp">100</b></span>
+    <span>الأفضل: <b id="best">0</b></span>
+  </div>
+
+  <div class="wrap">
+    <canvas id="arena" width="700" height="500"></canvas>
+
+    <div class="overlay" id="menuScreen">
+      <h1>🧟 البقاء الأخير</h1>
+      <p>تحرّك بـ WASD أو الأسهم، صوّب وأطلق النار بالماوس (أو المس الشاشة).</p>
+      <button class="btn-primary" id="startBtn">▶ ابدأ البقاء</button>
+      <a href="index.html" class="btn-primary home-btn">🏠 القائمة الرئيسية</a>
+    </div>
+
+    <div class="overlay hidden" id="overScreen">
+      <h1 style="color:#fb7185;">انتهت الجولة</h1>
+      <p id="overText">النقاط: 0</p>
+      <button class="btn-primary" id="retryBtn">🔄 العب مجدداً</button>
+      <a href="index.html" class="btn-primary home-btn">🏠 القائمة الرئيسية</a>
+    </div>
+  </div>
+
+  <div class="hint">الحركة: WASD / الأسهم • التصويب والإطلاق: الماوس أو النقر داخل الساحة</div>
+
+  <script>
+    const canvas = document.getElementById("arena");
+    const ctx = canvas.getContext("2d");
+
+    const scoreEl = document.getElementById("score");
+    const waveEl = document.getElementById("wave");
+    const hpEl = document.getElementById("hp");
+    const bestEl = document.getElementById("best");
+    const menuScreen = document.getElementById("menuScreen");
+    const overScreen = document.getElementById("overScreen");
+    const overText = document.getElementById("overText");
+
+    const BEST_KEY = "last_stand_zombie_best";
+    let best = Number(localStorage.getItem(BEST_KEY) || 0);
+    bestEl.textContent = String(best);
+
+    let running = false;
+    let score = 0;
+    let wave = 1;
+    let player = { x: 350, y: 250, r: 15, hp: 100, speed: 215, angle: 0 };
+    let bullets = [];
+    let zombies = [];
+    let keys = {};
+    let mouse = { x: 350, y: 150, down: false };
+    let fireCd = 0;
+    let spawnTimer = 0;
+    let lastTime = performance.now();
+
+    function startGame() {
+      score = 0;
+      wave = 1;
+      player = { x: 350, y: 250, r: 15, hp: 100, speed: 215, angle: 0 };
+      bullets = [];
+      zombies = [];
+      fireCd = 0;
+      spawnTimer = 0.6;
+      scoreEl.textContent = "0";
+      waveEl.textContent = "1";
+      hpEl.textContent = "100";
+      running = true;
+      menuScreen.classList.add("hidden");
+      overScreen.classList.add("hidden");
+    }
+
+    function spawnZombie() {
+      const side = Math.floor(Math.random() * 4);
+      let x = 0, y = 0;
+      if (side === 0) { x = Math.random() * canvas.width; y = -20; }
+      else if (side === 1) { x = canvas.width + 20; y = Math.random() * canvas.height; }
+      else if (side === 2) { x = Math.random() * canvas.width; y = canvas.height + 20; }
+      else { x = -20; y = Math.random() * canvas.height; }
+
+      const speed = 58 + wave * 9 + Math.random() * 20;
+      zombies.push({ x, y, r: 15, speed, hp: 1 + Math.floor(wave / 3) });
+    }
+
+    function shoot() {
+      const dx = mouse.x - player.x;
+      const dy = mouse.y - player.y;
+      const a = Math.atan2(dy, dx);
+      player.angle = a;
+      bullets.push({ x: player.x + Math.cos(a) * 18, y: player.y + Math.sin(a) * 18, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, r: 4 });
+    }
+
+    function update(dt) {
+      if (!running) return;
+
+      let mx = 0, my = 0;
+      if (keys["ArrowUp"] || keys["w"] || keys["W"]) my -= 1;
+      if (keys["ArrowDown"] || keys["s"] || keys["S"]) my += 1;
+      if (keys["ArrowLeft"] || keys["a"] || keys["A"]) mx -= 1;
+      if (keys["ArrowRight"] || keys["d"] || keys["D"]) mx += 1;
+      if (mx || my) {
+        const len = Math.hypot(mx, my);
+        player.x = Math.max(player.r, Math.min(canvas.width - player.r, player.x + (mx / len) * player.speed * dt));
+        player.y = Math.max(player.r, Math.min(canvas.height - player.r, player.y + (my / len) * player.speed * dt));
+      }
+
+      player.angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+
+      fireCd = Math.max(0, fireCd - dt);
+      if (mouse.down && fireCd <= 0) {
+        shoot();
+        fireCd = 0.16;
+      }
+
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawnZombie();
+        spawnTimer = Math.max(0.32, 1.35 - wave * 0.1);
+      }
+
+      for (let i = bullets.length - 1; i >= 0; i--) {
+        const b = bullets[i];
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        if (b.x < -10 || b.x > canvas.width + 10 || b.y < -10 || b.y > canvas.height + 10) bullets.splice(i, 1);
+      }
+
+      for (let i = zombies.length - 1; i >= 0; i--) {
+        const z = zombies[i];
+        const a = Math.atan2(player.y - z.y, player.x - z.x);
+        z.x += Math.cos(a) * z.speed * dt;
+        z.y += Math.sin(a) * z.speed * dt;
+
+        for (let j = bullets.length - 1; j >= 0; j--) {
+          const b = bullets[j];
+          if (Math.hypot(z.x - b.x, z.y - b.y) < z.r + b.r) {
+            bullets.splice(j, 1);
+            z.hp -= 1;
+            if (z.hp <= 0) {
+              zombies.splice(i, 1);
+              score += 10;
+              scoreEl.textContent = String(score);
+              wave = 1 + Math.floor(score / 100);
+              waveEl.textContent = String(wave);
+              if (score > best) {
+                best = score;
+                localStorage.setItem(BEST_KEY, String(best));
+                bestEl.textContent = String(best);
+              }
+            }
+            break;
+          }
+        }
+
+        if (!zombies[i]) continue;
+        if (Math.hypot(z.x - player.x, z.y - player.y) < z.r + player.r) {
+          player.hp -= 22 * dt;
+          hpEl.textContent = String(Math.max(0, Math.round(player.hp)));
+          if (player.hp <= 0) {
+            running = false;
+            overText.textContent = `النقاط: ${score} — الموجة: ${wave}`;
+            overScreen.classList.remove("hidden");
+            return;
+          }
+        }
+      }
+    }
+
+    function draw() {
+      ctx.fillStyle = "#121714";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = "rgba(255,255,255,0.03)";
+      for (let x = 0; x < canvas.width; x += 35) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
+      for (let y = 0; y < canvas.height; y += 35) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+
+      for (const b of bullets) {
+        ctx.fillStyle = "#fbbf24";
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (const z of zombies) {
+        ctx.fillStyle = "#dc2626";
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.save();
+      ctx.translate(player.x, player.y);
+      ctx.rotate(player.angle);
+      ctx.fillStyle = "#22c55e";
+      ctx.beginPath();
+      ctx.arc(0, 0, player.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillRect(8, -3, 14, 6);
+      ctx.restore();
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    document.getElementById("startBtn").addEventListener("click", startGame);
+    document.getElementById("retryBtn").addEventListener("click", startGame);
+
+    window.addEventListener("keydown", (e) => { keys[e.key] = true; });
+    window.addEventListener("keyup", (e) => { keys[e.key] = false; });
+
+    function updateMouse(e) {
+      const rect = canvas.getBoundingClientRect();
+      mouse.x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+      mouse.y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+    }
+
+    canvas.addEventListener("pointermove", updateMouse);
+    canvas.addEventListener("pointerdown", (e) => { updateMouse(e); mouse.down = true; });
+    window.addEventListener("pointerup", () => { mouse.down = false; });
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
